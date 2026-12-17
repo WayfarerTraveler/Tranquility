@@ -51,7 +51,9 @@ var TQ_FEATURES = [
       'ytd-grid-video-renderer:has(a[href^="/shorts/"])',
       'ytd-compact-video-renderer:has(a[href^="/shorts/"])',
       'grid-shelf-view-model:has(a[href^="/shorts/"])',
-      'ytd-item-section-renderer:has(> #contents > grid-shelf-view-model a[href^="/shorts/"])',
+      // A whole section (to drop its "Shorts" header) only when it holds no
+      // other results: on search pages every result shares one section.
+      'ytd-item-section-renderer:has(grid-shelf-view-model a[href^="/shorts/"]):not(:has(a[href^="/watch"], a[href^="/playlist"], a[href^="/@"], a[href^="/channel/"]))',
       // desktop navigation
       'ytd-guide-entry-renderer:has(a[title="Shorts"])',
       'ytd-guide-entry-renderer:has(a[href^="/shorts"])',
@@ -68,7 +70,7 @@ var TQ_FEATURES = [
       'ytm-rich-item-renderer:has(a[href^="/shorts/"])',
       'ytm-video-with-context-renderer:has(a[href^="/shorts/"])',
       'ytm-compact-video-renderer:has(a[href^="/shorts/"])',
-      'ytm-item-section-renderer:has(grid-shelf-view-model a[href^="/shorts/"])',
+      'ytm-item-section-renderer:has(grid-shelf-view-model a[href^="/shorts/"]):not(:has(a[href^="/watch"], a[href^="/playlist"], a[href^="/@"], a[href^="/channel/"]))',
       "ytm-pivot-bar-item-renderer:has(.pivot-shorts)",
     ],
   },

@@ -45,8 +45,7 @@ On Android, open the menu → Add-ons → Tranquility to reach the toggles.
 
 ## Publish
 
-1. Change `browser_specific_settings.gecko.id` in `manifest.json` to an ID you own, such as `tranquility@yourdomain`.
-2. Run `./build.sh`.
-3. Upload `dist/tranquility-<version>.zip` to addons.mozilla.org. Tick both Firefox and Firefox for Android so it is listed for both platforms.
+1. Run `./build.sh`.
+2. Upload `dist/tranquility-<version>.zip` to addons.mozilla.org. Tick both Firefox and Firefox for Android so it is listed for both platforms.
 
 Requires Firefox 121 or newer, which added CSS `:has()`.

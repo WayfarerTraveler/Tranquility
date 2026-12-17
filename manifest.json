@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Tranquility",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A calmer YouTube. Quiet the distractions: recommendations, Shorts, Playables, AI prompts, end screens, autoplay and more. Works on desktop and mobile Firefox.",
   "icons": {
     "48": "icons/icon.svg",
@@ -28,7 +28,7 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "tranquility@example.com",
+      "id": "{c442faa7-c6f5-4c23-bdd1-065c4c59d967}",
       "strict_min_version": "121.0",
       "data_collection_permissions": {
         "required": ["none"]
