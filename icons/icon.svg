@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7cc4b6"/>
+      <stop offset="1" stop-color="#3f8f86"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="4" y="4" width="88" height="88" rx="24"/></clipPath>
+  </defs>
+  <!-- still lake at dusk: a rounded tile, a low sun, two gentle ripples -->
+  <rect x="4" y="4" width="88" height="88" rx="24" fill="url(#sky)"/>
+  <circle cx="48" cy="44" r="15" fill="#f6f1e4"/>
+  <rect x="4" y="52" width="88" height="40" fill="#2f7470" opacity=".55" clip-path="url(#tile)"/>
+  <path d="M22 64q13-6 26 0t26 0" fill="none" stroke="#f6f1e4" stroke-width="5" stroke-linecap="round"/>
+  <path d="M32 76q8-4 16 0t16 0" fill="none" stroke="#f6f1e4" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+</svg>

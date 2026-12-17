@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tranquility</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="../icons/icon.svg" alt="" width="28" height="28">
+    <div class="title">
+      <h1>Tranquility</h1>
+      <span class="tagline">A calmer YouTube</span>
+    </div>
+    <label class="switch master" title="Turn Tranquility on or off">
+      <input type="checkbox" id="enabled">
+      <span class="track"><span class="thumb"></span></span>
+    </label>
+  </header>
+
+  <main id="groups"></main>
+
+  <footer>
+    <button type="button" id="all-on">Hide all</button>
+    <button type="button" id="all-off">Show all</button>
+    <button type="button" id="reset">Defaults</button>
+  </footer>
+
+  <script src="../src/features.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

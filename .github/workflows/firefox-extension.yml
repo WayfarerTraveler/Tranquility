@@ -1,0 +1,113 @@
+name: Build Firefox extension
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  WEB_EXT_VERSION: "8"
+  # Files in the repo that are not part of the extension.
+  # (web-ext already skips dotfiles such as .github/ and any *.zip / *.xpi.)
+  IGNORE_FILES: README.md build.sh dist
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read version from manifest.json
+        id: meta
+        run: |
+          VERSION=$(jq -r .version manifest.json)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Extension version: $VERSION"
+
+      - name: Check tag matches manifest version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ "$TAG" != "${{ steps.meta.outputs.version }}" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match manifest.json version ${{ steps.meta.outputs.version }}"
+            exit 1
+          fi
+
+      - name: Lint
+        run: npx --yes web-ext@$WEB_EXT_VERSION lint --source-dir . --ignore-files $IGNORE_FILES --warnings-as-errors
+
+      - name: Build
+        run: |
+          npx --yes web-ext@$WEB_EXT_VERSION build \
+            --source-dir . \
+            --artifacts-dir web-ext-artifacts \
+            --ignore-files $IGNORE_FILES \
+            --filename "tranquility-{version}.zip" \
+            --overwrite-dest
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tranquility-${{ steps.meta.outputs.version }}
+          path: web-ext-artifacts/tranquility-${{ steps.meta.outputs.version }}.zip
+          if-no-files-found: error
+
+  release:
+    # On a version tag (e.g. v1.0.1): optionally sign with AMO, then attach to a GitHub Release.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+      # "unlisted" = self-distributed signed .xpi; "listed" = submit to the public AMO listing.
+      AMO_CHANNEL: ${{ vars.AMO_CHANNEL || 'unlisted' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tranquility-${{ needs.build.outputs.version }}
+          path: release
+
+      - name: Sign with addons.mozilla.org
+        if: env.AMO_JWT_ISSUER != '' && env.AMO_JWT_SECRET != ''
+        run: |
+          npx --yes web-ext@$WEB_EXT_VERSION sign \
+            --source-dir . \
+            --artifacts-dir signed \
+            --ignore-files $IGNORE_FILES \
+            --channel "$AMO_CHANNEL" \
+            --api-key "$AMO_JWT_ISSUER" \
+            --api-secret "$AMO_JWT_SECRET" \
+            --approval-timeout 900000
+          # Listed submissions go through review and may not return an .xpi here.
+          for f in signed/*.xpi; do
+            [ -e "$f" ] && cp "$f" "release/tranquility-$VERSION.xpi"
+          done
+          ls -l release
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --title "Tranquility $VERSION" \
+            --generate-notes

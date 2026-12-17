@@ -1,6 +1,3 @@
-/build.sh
 /dist
-/icons
-/manifest.json
-/popup
-/src
+/web-ext-artifacts
+/signed
