@@ -1,11 +1,27 @@
 name: Build Firefox extension
 
+# On every push and pull request: lint and build the add-on zip.
+#
+# On a version tag (e.g. v1.0.5), additionally:
+#   1. create a GitHub Release with the zip, using the tag message as notes;
+#   2. submit the version to the addons.mozilla.org listing (needs approval
+#      of the "amo" environment, which holds the AMO API keys);
+#   3. wait for Mozilla to publish it and attach the signed .xpi.
+#
+# Run manually with a tag (Actions > Build Firefox extension > Run workflow)
+# to attach the signed .xpi to an existing release, e.g. after a slow review.
+
 on:
   push:
     branches: [main]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Attach the signed .xpi to this release (e.g. v1.0.4). Leave empty to only build."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -13,8 +29,9 @@ permissions:
 env:
   WEB_EXT_VERSION: "8"
   # Files in the repo that are not part of the extension.
-  # (web-ext already skips dotfiles such as .github/ and any *.zip / *.xpi.)
+  # (web-ext already skips dotfiles such as .github/ and .testing/, and any *.zip / *.xpi.)
   IGNORE_FILES: README.md build.sh dist
+  AMO_SLUG: tranquilitytube
 
 jobs:
   build:
@@ -63,18 +80,67 @@ jobs:
           if-no-files-found: error
 
   release:
-    # On a version tag (e.g. v1.0.1): optionally sign with AMO, then attach to a GitHub Release.
+    # GitHub Release with the zip. The tag message becomes the release notes.
     if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      notes: ${{ steps.notes.outputs.notes }}
     env:
       VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the tag message
+        id: notes
+        run: |
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          NOTES=""
+          if [ "$(git cat-file -t "$GITHUB_REF_NAME")" = "tag" ]; then
+            NOTES=$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME" | sed -e '/^-----BEGIN PGP SIGNATURE-----/,$d')
+          fi
+          # Drop a bare "Tranquility x.y.z" title: it says nothing about the changes.
+          if [ "$NOTES" = "Tranquility $VERSION" ]; then NOTES=""; fi
+          printf '%s\n' "$NOTES" > notes.md
+          {
+            echo "notes<<TQ_NOTES_EOF"
+            cat notes.md
+            echo "TQ_NOTES_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tranquility-${{ needs.build.outputs.version }}
+          path: release
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -s notes.md ] && [ -n "$(tr -d '[:space:]' < notes.md)" ]; then
+            NOTES_ARGS="--notes-file notes.md"
+          else
+            NOTES_ARGS="--generate-notes"
+          fi
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --title "Tranquility $VERSION" $NOTES_ARGS
+
+  submit:
+    # Send this version to the addons.mozilla.org listing. Runs only after
+    # you approve the "amo" environment, which holds the API keys.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, release]
+    runs-on: ubuntu-latest
+    environment: amo
+    concurrency:
+      group: amo-submit-${{ github.ref_name }}
+      cancel-in-progress: false
+    env:
       AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
       AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-      # "unlisted" = self-distributed signed .xpi; "listed" = submit to the public AMO listing.
-      AMO_CHANNEL: ${{ vars.AMO_CHANNEL || 'unlisted' }}
+      NOTES: ${{ needs.release.outputs.notes }}
     steps:
       - uses: actions/checkout@v4
 
@@ -82,32 +148,83 @@ jobs:
         with:
           node-version: 22
 
-      - uses: actions/download-artifact@v4
-        with:
-          name: tranquility-${{ needs.build.outputs.version }}
-          path: release
+      - name: Check the API keys are set
+        run: |
+          if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
+            echo "::error::AMO_JWT_ISSUER and AMO_JWT_SECRET must be set as secrets of the 'amo' environment."
+            exit 1
+          fi
 
-      - name: Sign with addons.mozilla.org
-        if: env.AMO_JWT_ISSUER != '' && env.AMO_JWT_SECRET != ''
+      - name: Prepare release notes for addons.mozilla.org
+        run: |
+          if [ -n "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ]; then
+            jq -n --arg notes "$NOTES" '{version: {release_notes: {"en-US": $notes}}}' > amo-metadata.json
+          else
+            echo '{}' > amo-metadata.json
+          fi
+          cat amo-metadata.json
+
+      - name: Submit to addons.mozilla.org
+        # --approval-timeout 0: submit and return; the attach-xpi job waits.
         run: |
           npx --yes web-ext@$WEB_EXT_VERSION sign \
             --source-dir . \
             --artifacts-dir signed \
-            --ignore-files $IGNORE_FILES \
-            --channel "$AMO_CHANNEL" \
+            --ignore-files $IGNORE_FILES amo-metadata.json \
+            --channel listed \
+            --amo-metadata amo-metadata.json \
             --api-key "$AMO_JWT_ISSUER" \
             --api-secret "$AMO_JWT_SECRET" \
-            --approval-timeout 900000
-          # Listed submissions go through review and may not return an .xpi here.
-          for f in signed/*.xpi; do
-            [ -e "$f" ] && cp "$f" "release/tranquility-$VERSION.xpi"
-          done
-          ls -l release
+            --approval-timeout 0
 
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
+  attach-xpi:
+    # Wait for Mozilla to publish the version, then attach the signed .xpi to
+    # the GitHub Release. Uses AMO's public API, so it needs no keys.
+    if: >-
+      always() && (
+        (startsWith(github.ref, 'refs/tags/v') && needs.submit.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && inputs.tag != '')
+      )
+    needs: [submit]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check the release exists
         run: |
-          gh release create "$GITHUB_REF_NAME" release/* \
-            --title "Tranquility $VERSION" \
-            --generate-notes
+          case "$TAG" in v*) ;; *) echo "::error::Tag must look like v1.2.3, got '$TAG'"; exit 1 ;; esac
+          gh release view "$TAG" > /dev/null || { echo "::error::No GitHub Release for $TAG"; exit 1; }
+
+      - name: Wait for the signed file (up to 60 minutes)
+        id: wait
+        run: |
+          VERSION="${TAG#v}"
+          API="https://addons.mozilla.org/api/v5/addons/addon/$AMO_SLUG/versions/v$VERSION/"
+          for i in $(seq 1 60); do
+            DATA=$(curl -s "$API" || true)
+            STATUS=$(printf '%s' "$DATA" | jq -r '.file.status // empty' 2>/dev/null || true)
+            URL=$(printf '%s' "$DATA" | jq -r '.file.url // empty' 2>/dev/null || true)
+            if [ "$STATUS" = "public" ] && [ -n "$URL" ]; then
+              echo "url=$URL" >> "$GITHUB_OUTPUT"
+              echo "Version $VERSION is published: $URL"
+              exit 0
+            fi
+            echo "Not published yet (status: ${STATUS:-not visible}), checking again in 60s..."
+            sleep 60
+          done
+          echo "::warning::Version $VERSION was not published within 60 minutes. Once Mozilla approves it, run this workflow manually with tag $TAG to attach the signed .xpi."
+          echo "url=" >> "$GITHUB_OUTPUT"
+
+      - name: Attach the signed .xpi to the release
+        if: steps.wait.outputs.url != ''
+        env:
+          URL: ${{ steps.wait.outputs.url }}
+        run: |
+          FILE="tranquility-${TAG#v}.xpi"
+          curl -sSfL "$URL" -o "$FILE"
+          unzip -l "$FILE" | grep -q 'META-INF/' || { echo "::error::Downloaded file is not a signed add-on"; exit 1; }
+          gh release upload "$TAG" "$FILE" --clobber
