@@ -1,51 +1,105 @@
-# Tranquility
+<p align="center">
+  <img src="icons/icon.svg" alt="" width="96" height="96">
+</p>
 
-*A calmer YouTube.*
+<h1 align="center">Tranquility</h1>
 
-A Firefox extension that hides distracting parts of YouTube. It works on desktop (`www.youtube.com`) and on Firefox for Android (`m.youtube.com`).
+<p align="center"><em>A calmer YouTube.</em></p>
 
-Each item below can be turned on or off from the toolbar popup. An item marked "on" is enabled by default.
+<p align="center">
+  <a href="https://addons.mozilla.org/firefox/addon/tranquilitytube/"><strong>Get it for Firefox</strong></a>
+  ·
+  Works on desktop and Android
+  ·
+  Collects no data
+</p>
 
-| Feeds | Watch page | Player | Navigation |
-|---|---|---|---|
-| Hide Home Feed | Hide Video Sidebar | Hide End Screen Feed (on) | Hide Top Header |
-| Hide Shorts (on) | Hide Recommended (on) | Hide End Screen Cards (on) | Hide Notifications (on) |
-| Hide Mixes (on) | Hide Live Chat | Disable Annotations (on) | Hide Microphone Button (on) |
-| Block YouTube Playables (on) | Hide Playlist | Disable Autoplay (on) | Hide Create+ Button (on) |
-| Hide Inapt Search Results (on) | Hide Fundraiser (on) |  | Hide Explore, Trending (on) |
-| Hide Posts on Home (on) | Hide Merch, Tickets, Offers (on) |  | Hide More from YouTube (on) |
-|  | Hide Comments |  | Hide Subscriptions |
-|  | Hide AI Ask YouTube (on) |  |  |
-|  | Hide Video Info |  |  |
+---
 
-A master switch in the popup header turns everything off at once.
+YouTube is built to keep you watching. The video you came for sits among recommendations, Shorts, autoplay countdowns and end screens, each one pulling you toward the next video.
 
-## How it works
+**Tranquility hides these distractions.** You still get the videos you search for and the channels you follow, without the rest pulling at your attention. Every item has its own switch, so you decide what stays.
 
-- `src/features.js` lists every feature with its CSS selectors. It has both desktop (`ytd-*`) and mobile (`ytm-*`) selectors. **If YouTube changes its layout, this is the only file to edit.**
-- `src/content.js` adds one stylesheet. Every rule in it depends on an attribute on `<html>` (for example `data-tq-hidecomments`), so a toggle applies at once, with no reload.
-- The last settings used are cached in YouTube's `localStorage`. They are applied at `document_start`, so hidden parts never flash on screen.
-- **Disable Autoplay** turns off the player's autoplay switch. It also cancels any "Up next" countdown.
+## What it hides
 
-## Try it on desktop
+Items marked ● are hidden as soon as you install. Items marked ○ are off until you turn them on.
 
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on…** and choose `manifest.json`.
-3. Open YouTube and click the Tranquility toolbar icon.
+### Feeds
 
-## Try it on Firefox for Android
+| | |
+|---|---|
+| ● **Shorts** | Shorts shelves, Shorts in feeds and search, and the Shorts tab |
+| ● **Mixes** | Endless auto-generated playlists |
+| ● **YouTube Playables** | Games, everywhere, and the Playables page itself |
+| ● **Posts on Home** | Channel posts, images and polls in your Home feed |
+| ● **Off-topic search shelves** | "People also watched", "For you" and other shelves that pull you away from what you searched for |
+| ○ **Home feed** | The entire Home page grid, for when you only want to search |
 
-Temporary add-ons can't be loaded straight onto Android. Use one of these:
+### Watch page
 
-- **web-ext (USB):** turn on USB debugging on the phone and *Remote debugging via USB* in Firefox's settings. Then run:
-  `npx web-ext run -t firefox-android --android-device <device-id> --firefox-apk org.mozilla.firefox`
-- **Firefox Nightly:** in Settings → About, tap the logo 5 times. Then use *Install add-on from file* with the zip from `./build.sh`.
+| | |
+|---|---|
+| ● **Recommended videos** | The list of suggested videos next to the player |
+| ● **AI "Ask" features** | Gemini "Ask" buttons, AI summaries and "Ask YouTube" in search |
+| ● **Fundraisers** | Donation panels under videos |
+| ● **Merch, tickets and offers** | Store shelves and promotions under videos |
+| ○ **Video sidebar** | Everything to the right of the video |
+| ○ **Comments** | The comment section |
+| ○ **Live chat** | Chat beside live streams |
+| ○ **Playlist panel** | The playlist list beside the player |
+| ○ **Video info** | Title, channel, buttons and description below the video |
 
-On Android, open the menu → Add-ons → Tranquility to reach the toggles.
+### Player
 
-## Publish
+| | |
+|---|---|
+| ● **Autoplay** | Turns autoplay off and cancels the "Up next" countdown |
+| ● **End screen videos** | The grid of videos that appears when a video ends |
+| ● **End screen cards** | Video and channel tiles shown over the last seconds |
+| ● **Annotations** | Info cards, watermarks and interactive overlays |
 
-1. Run `./build.sh`.
-2. Upload `dist/tranquility-<version>.zip` to addons.mozilla.org. Tick both Firefox and Firefox for Android so it is listed for both platforms.
+### Navigation
 
-Requires Firefox 121 or newer, which added CSS `:has()`.
+| | |
+|---|---|
+| ● **Notifications** | The notification bell |
+| ● **Microphone** | Voice search next to the search box |
+| ● **Create button** | The Create+ upload button |
+| ● **Explore** | The sidebar's Explore section: Music, Movies & TV, Live, Gaming and more |
+| ● **More from YouTube** | Links to Premium, Music, Kids and other YouTube products |
+| ○ **Subscriptions** | Your subscription list, links and feed |
+| ○ **Top header** | The bar at the top of the page |
+
+## How to use it
+
+1. Install Tranquility from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/tranquilitytube/).
+2. Open YouTube. The defaults apply right away.
+3. To change what's hidden:
+   - **Desktop:** click the Tranquility button in the toolbar.
+   - **Android:** open Firefox's menu, then **Add-ons**, then **Tranquility**.
+
+Changes apply instantly, with no page reload. The switch at the top of the panel turns Tranquility off entirely, and **Defaults** puts everything back the way it started.
+
+## Privacy
+
+Tranquility collects no data and makes no network requests. There are no accounts, analytics or ads. Your settings are stored only in Firefox on your own device.
+
+It runs only on `youtube.com` and `m.youtube.com`. It doesn't run on YouTube Music or YouTube Studio, and it can't see any other site.
+
+## Questions
+
+**Does it block ads?**
+No. Tranquility hides distractions, not ads. It works alongside an ad blocker.
+
+**Something is hidden that shouldn't be, or a distraction is back.**
+YouTube changes its pages often, and sometimes a change breaks a rule. Please [open an issue](https://github.com/WayfarerTraveler/Tranquility/issues) and say which switch, which page, and whether it happened on desktop or Android.
+
+**Do my settings sync between devices?**
+No. Each copy of Firefox keeps its own settings.
+
+**Which Firefox do I need?**
+Firefox 121 or newer, on desktop or Android.
+
+---
+
+<sub>Tranquility is an independent project. It is not made or endorsed by YouTube or Google.</sub>
