@@ -1,15 +1,18 @@
 name: Build Firefox extension
 
-# On every push and pull request: lint and build the add-on zip.
+# On every push and pull request: lint and build the add-on. The unsigned zip
+# is kept as a download on the workflow run, so you can check each build.
 #
 # On a version tag (e.g. v1.0.5), additionally:
-#   1. create a GitHub Release with the zip, using the tag message as notes;
-#   2. submit the version to the addons.mozilla.org listing (needs approval
-#      of the "amo" environment, which holds the AMO API keys);
-#   3. wait for Mozilla to publish it and attach the signed .xpi.
+#   1. submit the version to the addons.mozilla.org listing, with the tag
+#      message as its release notes (needs approval of the "amo" environment,
+#      which holds the AMO API keys);
+#   2. wait for Mozilla to publish it, then create the GitHub Release with the
+#      signed .xpi and the same notes.
 #
-# Run manually with a tag (Actions > Build Firefox extension > Run workflow)
-# to attach the signed .xpi to an existing release, e.g. after a slow review.
+# If review takes longer than an hour, no release is created yet. Once the
+# version is approved, run this workflow manually (Actions > Build Firefox
+# extension > Run workflow) with the tag to create the release.
 
 on:
   push:
@@ -19,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Attach the signed .xpi to this release (e.g. v1.0.4). Leave empty to only build."
+        description: "Create or update the GitHub Release for this tag (e.g. v1.0.5) with its signed .xpi. Leave empty to only build."
         required: false
         default: ""
 
@@ -79,59 +82,44 @@ jobs:
           path: web-ext-artifacts/tranquility-${{ steps.meta.outputs.version }}.zip
           if-no-files-found: error
 
-  release:
-    # GitHub Release with the zip. The tag message becomes the release notes.
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+  notes:
+    # Reads the tag message: it becomes the release notes on addons.mozilla.org
+    # and on GitHub. A bare "Tranquility x.y.z" message counts as no notes.
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.tag != '')
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     outputs:
+      tag: ${{ steps.notes.outputs.tag }}
       notes: ${{ steps.notes.outputs.notes }}
     env:
-      VERSION: ${{ needs.build.outputs.version }}
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Read the tag message
         id: notes
         run: |
-          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          case "$TAG" in v*) ;; *) echo "::error::Tag must look like v1.2.3, got '$TAG'"; exit 1 ;; esac
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
           NOTES=""
-          if [ "$(git cat-file -t "$GITHUB_REF_NAME")" = "tag" ]; then
-            NOTES=$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME" | sed -e '/^-----BEGIN PGP SIGNATURE-----/,$d')
+          if [ "$(git cat-file -t "$TAG")" = "tag" ]; then
+            NOTES=$(git tag -l --format='%(contents)' "$TAG" | sed -e '/^-----BEGIN PGP SIGNATURE-----/,$d')
           fi
-          # Drop a bare "Tranquility x.y.z" title: it says nothing about the changes.
-          if [ "$NOTES" = "Tranquility $VERSION" ]; then NOTES=""; fi
-          printf '%s\n' "$NOTES" > notes.md
+          if [ "$NOTES" = "Tranquility ${TAG#v}" ]; then NOTES=""; fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           {
             echo "notes<<TQ_NOTES_EOF"
-            cat notes.md
+            printf '%s\n' "$NOTES"
             echo "TQ_NOTES_EOF"
           } >> "$GITHUB_OUTPUT"
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: tranquility-${{ needs.build.outputs.version }}
-          path: release
-
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ -s notes.md ] && [ -n "$(tr -d '[:space:]' < notes.md)" ]; then
-            NOTES_ARGS="--notes-file notes.md"
-          else
-            NOTES_ARGS="--generate-notes"
-          fi
-          gh release create "$GITHUB_REF_NAME" release/* \
-            --title "Tranquility $VERSION" $NOTES_ARGS
+          printf 'Release notes:\n%s\n' "${NOTES:-(none)}"
 
   submit:
     # Send this version to the addons.mozilla.org listing. Runs only after
     # you approve the "amo" environment, which holds the API keys.
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, release]
+    needs: [build, notes]
     runs-on: ubuntu-latest
     environment: amo
     concurrency:
@@ -140,7 +128,7 @@ jobs:
     env:
       AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
       AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
-      NOTES: ${{ needs.release.outputs.notes }}
+      NOTES: ${{ needs.notes.outputs.notes }}
     steps:
       - uses: actions/checkout@v4
 
@@ -165,7 +153,7 @@ jobs:
           cat amo-metadata.json
 
       - name: Submit to addons.mozilla.org
-        # --approval-timeout 0: submit and return; the attach-xpi job waits.
+        # --approval-timeout 0: submit and return; the release job waits.
         run: |
           npx --yes web-ext@$WEB_EXT_VERSION sign \
             --source-dir . \
@@ -177,28 +165,25 @@ jobs:
             --api-secret "$AMO_JWT_SECRET" \
             --approval-timeout 0
 
-  attach-xpi:
-    # Wait for Mozilla to publish the version, then attach the signed .xpi to
-    # the GitHub Release. Uses AMO's public API, so it needs no keys.
+  release:
+    # Wait for Mozilla to publish the version, then create the GitHub Release
+    # with the signed .xpi (or update it, if it exists). Uses AMO's public API,
+    # so it needs no keys.
     if: >-
-      always() && (
+      always() && needs.notes.result == 'success' && (
         (startsWith(github.ref, 'refs/tags/v') && needs.submit.result == 'success') ||
-        (github.event_name == 'workflow_dispatch' && inputs.tag != '')
+        github.event_name == 'workflow_dispatch'
       )
-    needs: [submit]
+    needs: [notes, submit]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      TAG: ${{ inputs.tag || github.ref_name }}
+      TAG: ${{ needs.notes.outputs.tag }}
+      NOTES: ${{ needs.notes.outputs.notes }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Check the release exists
-        run: |
-          case "$TAG" in v*) ;; *) echo "::error::Tag must look like v1.2.3, got '$TAG'"; exit 1 ;; esac
-          gh release view "$TAG" > /dev/null || { echo "::error::No GitHub Release for $TAG"; exit 1; }
-
       - name: Wait for the signed file (up to 60 minutes)
         id: wait
         run: |
@@ -216,10 +201,10 @@ jobs:
             echo "Not published yet (status: ${STATUS:-not visible}), checking again in 60s..."
             sleep 60
           done
-          echo "::warning::Version $VERSION was not published within 60 minutes. Once Mozilla approves it, run this workflow manually with tag $TAG to attach the signed .xpi."
+          echo "::warning::Version $VERSION was not published within 60 minutes, so no GitHub Release was created. Once Mozilla approves it, run this workflow manually with tag $TAG."
           echo "url=" >> "$GITHUB_OUTPUT"
 
-      - name: Attach the signed .xpi to the release
+      - name: Download and check the signed .xpi
         if: steps.wait.outputs.url != ''
         env:
           URL: ${{ steps.wait.outputs.url }}
@@ -227,4 +212,21 @@ jobs:
           FILE="tranquility-${TAG#v}.xpi"
           curl -sSfL "$URL" -o "$FILE"
           unzip -l "$FILE" | grep -q 'META-INF/' || { echo "::error::Downloaded file is not a signed add-on"; exit 1; }
-          gh release upload "$TAG" "$FILE" --clobber
+          echo "FILE=$FILE" >> "$GITHUB_ENV"
+
+      - name: Create or update the GitHub Release
+        if: steps.wait.outputs.url != ''
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$FILE" --clobber
+            echo "Added $FILE to the existing release $TAG"
+          else
+            if [ -n "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ]; then
+              printf '%s\n' "$NOTES" > notes.md
+              NOTES_ARGS="--notes-file notes.md"
+            else
+              NOTES_ARGS="--generate-notes"
+            fi
+            gh release create "$TAG" "$FILE" --verify-tag --title "Tranquility ${TAG#v}" $NOTES_ARGS
+            echo "Created release $TAG with $FILE"
+          fi

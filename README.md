@@ -80,6 +80,15 @@ Items marked ● are hidden as soon as you install. Items marked ○ are off unt
 
 Changes apply instantly, with no page reload. The switch at the top of the panel turns Tranquility off entirely, and **Defaults** puts everything back the way it started.
 
+### Install from GitHub instead
+
+Each [release](https://github.com/WayfarerTraveler/Tranquility/releases/latest) of this repo includes `tranquility-<version>.xpi`. It's the same Mozilla-signed file that Firefox Add-ons serves, so it installs in any Firefox 121 or newer and updates automatically.
+
+1. Download the `.xpi` from the latest release.
+2. In Firefox, open the menu, then **Add-ons and themes**. Click the gear button, choose **Install Add-on From File…**, and pick the file.
+
+On Android, install from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/tranquilitytube/).
+
 ## Privacy
 
 Tranquility collects no data and makes no network requests. There are no accounts, analytics or ads. Your settings are stored only in Firefox on your own device.
