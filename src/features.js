@@ -120,6 +120,21 @@ var TQ_FEATURES = [
     ],
   },
   {
+    key: "hideHomePosts",
+    label: "Hide Posts on Home",
+    hint: "Channel posts (text, images, polls) in the Home feed",
+    group: "Feeds",
+    default: true,
+    css: [
+      // desktop: the "Latest posts" shelf, and single posts in the grid
+      'ytd-browse[page-subtype="home"] ytd-rich-section-renderer:has(:is(ytd-post-renderer, ytd-backstage-post-thread-renderer, ytd-backstage-post-renderer, ytd-shared-post-renderer))',
+      'ytd-browse[page-subtype="home"] ytd-rich-item-renderer:has(:is(ytd-post-renderer, ytd-backstage-post-thread-renderer, ytd-backstage-post-renderer, ytd-shared-post-renderer))',
+      // mobile
+      '&[data-tq-page="home"] ytm-rich-section-renderer:has(:is(ytm-post-renderer, ytm-backstage-post-thread-renderer, ytm-backstage-post-renderer, ytm-shared-post-renderer))',
+      '&[data-tq-page="home"] ytm-rich-item-renderer:has(:is(ytm-post-renderer, ytm-backstage-post-thread-renderer, ytm-backstage-post-renderer, ytm-shared-post-renderer))',
+    ],
+  },
+  {
     key: "hideSearchShelves",
     label: "Hide Inapt Search Results",
     hint: "“People also watched”, “For you” and other off-topic shelves in search",

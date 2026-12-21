@@ -13,7 +13,7 @@ Each item below can be turned on or off from the toolbar popup. An item marked "
 | Hide Mixes (on) | Hide Live Chat | Disable Annotations (on) | Hide Microphone Button (on) |
 | Block YouTube Playables (on) | Hide Playlist | Disable Autoplay (on) | Hide Create+ Button (on) |
 | Hide Inapt Search Results (on) | Hide Fundraiser (on) |  | Hide Explore, Trending (on) |
-|  | Hide Merch, Tickets, Offers (on) |  | Hide More from YouTube (on) |
+| Hide Posts on Home (on) | Hide Merch, Tickets, Offers (on) |  | Hide More from YouTube (on) |
 |  | Hide Comments |  | Hide Subscriptions |
 |  | Hide AI Ask YouTube (on) |  |  |
 |  | Hide Video Info |  |  |
