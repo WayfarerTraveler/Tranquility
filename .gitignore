@@ -2,3 +2,4 @@
 /web-ext-artifacts
 /signed
 .DS_Store
+/.testing/

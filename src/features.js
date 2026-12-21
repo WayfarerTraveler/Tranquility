@@ -80,15 +80,19 @@ var TQ_FEATURES = [
     group: "Feeds",
     default: true,
     css: [
+      // YouTube now links ordinary videos as "&list=RD<id>&start_radio=1"
+      // too, so a radio link alone does not mean Mix. A Mix is a collection
+      // (stacked thumbnail) whose list ID starts with RD. RDCLAK lists are
+      // album playlists, not Mixes.
       "ytd-radio-renderer",
       "ytd-compact-radio-renderer",
-      'ytd-rich-item-renderer:has(a[href*="start_radio=1"])',
-      'ytd-video-renderer:has(a[href*="start_radio=1"])',
-      'yt-lockup-view-model:has(a[href*="start_radio=1"])',
+      'yt-lockup-view-model:has(yt-collections-stack):has(a[href*="list=RD"]):not(:has(a[href*="list=RDCLAK"]))',
+      'ytd-rich-item-renderer:has(yt-collections-stack):has(a[href*="list=RD"]):not(:has(a[href*="list=RDCLAK"]))',
+      // mobile
       "ytm-radio-renderer",
       "ytm-compact-radio-renderer",
-      'ytm-rich-item-renderer:has(a[href*="start_radio=1"])',
-      'ytm-video-with-context-renderer:has(a[href*="start_radio=1"])',
+      'ytm-rich-item-renderer:has(ytm-radio-renderer, ytm-compact-radio-renderer)',
+      'ytm-rich-item-renderer:has(yt-collections-stack):has(a[href*="list=RD"]):not(:has(a[href*="list=RDCLAK"]))',
     ],
   },
   {
@@ -250,6 +254,9 @@ var TQ_FEATURES = [
       'ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-comments-section"]',
       "ytm-comment-section-renderer",
       "ytm-comments-entry-point-header-renderer",
+      // newer mobile layout: a comment preview in an unlabelled section
+      "comments-entry-point-teaser-view-model",
+      "ytm-item-section-renderer:has(comments-entry-point-teaser-view-model)",
       'ytm-engagement-panel-section-list-renderer[panel-target-id="engagement-panel-comments-section"]',
       'ytm-item-section-renderer[section-identifier="comments-entry-point"]',
       // the comment button on a Short
@@ -362,6 +369,7 @@ var TQ_FEATURES = [
       ".ytp-ce-element",
       ".ytp-ce-covering-overlay",
       ".ytp-ce-element-shadow",
+      ".ytp-ce-hide-button-container", // YouTube's own "Hide" button for the tiles
       ".ytp-cards-button",
       ".ytp-cards-teaser",
     ],
@@ -477,7 +485,15 @@ var TQ_FEATURES = [
       'ytd-guide-section-renderer:has(a[href^="/gaming"]):not(:has(a[href="/"], a[href^="/feed/subscriptions"], a[href^="/feed/you"], a[href^="/feed/history"]))',
       'ytd-guide-section-renderer:has(a[href^="/feed/trending"]):not(:has(a[href="/"], a[href^="/feed/subscriptions"], a[href^="/feed/you"], a[href^="/feed/history"]))',
       'ytd-guide-section-renderer:has(a[href^="/feed/explore"]):not(:has(a[href="/"], a[href^="/feed/subscriptions"], a[href^="/feed/you"], a[href^="/feed/history"]))',
-      // single entries, wherever YouTube moves them
+      // single entries, wherever YouTube moves them. Signed in, the Explore
+      // links sit inside a collapsed "More" entry in the top section, so the
+      // section rules above never apply there.
+      'ytd-guide-entry-renderer:has(a[href^="/feed/storefront"])',
+      'ytd-guide-entry-renderer:has(a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"])',
+      'ytd-guide-entry-renderer:has(a[href="/channel/UC4R8DWoMoI7CAwX8_LjQHig"])',
+      'ytd-guide-entry-renderer:has(a[href^="/feed/charts"])',
+      'ytd-guide-entry-renderer:has(a[href^="/gaming"])',
+      'ytd-guide-entry-renderer:has(a[href^="/podcasts"])',
       'ytd-guide-entry-renderer:has(a[href^="/feed/explore"])',
       'ytd-guide-entry-renderer:has(a[href^="/feed/trending"])',
       'ytd-mini-guide-entry-renderer:has(a[href^="/feed/explore"])',
