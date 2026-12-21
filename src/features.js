@@ -469,13 +469,14 @@ var TQ_FEATURES = [
       // The sidebar's Explore section (Trending was removed by YouTube in 2025).
       // Its first entries are always rendered: Music, Movies & TV, Live.
       // Gaming, Podcasts etc. sit under "Show more" and may not be in the DOM.
-      // The :not(:has(Home)) guard keeps the top section safe.
-      'ytd-guide-section-renderer:has(a[href^="/feed/storefront"]):not(:has(a[href="/"]))',
-      'ytd-guide-section-renderer:has(a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"]):not(:has(a[href="/"]))',
-      'ytd-guide-section-renderer:has(a[href="/channel/UC4R8DWoMoI7CAwX8_LjQHig"]):not(:has(a[href="/"]))',
-      'ytd-guide-section-renderer:has(a[href^="/gaming"]):not(:has(a[href="/"]))',
-      'ytd-guide-section-renderer:has(a[href^="/feed/trending"]):not(:has(a[href="/"]))',
-      'ytd-guide-section-renderer:has(a[href^="/feed/explore"]):not(:has(a[href="/"]))',
+      // The :not(:has(Home, Subscriptions, You, History)) guard keeps the
+      // top sections safe even if YouTube moves one of these links into them.
+      'ytd-guide-section-renderer:has(a[href^="/feed/storefront"]):not(:has(a[href="/"], a[href^="/feed/subscriptions"], a[href^="/feed/you"], a[href^="/feed/history"]))',
+      'ytd-guide-section-renderer:has(a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"]):not(:has(a[href="/"], a[href^="/feed/subscriptions"], a[href^="/feed/you"], a[href^="/feed/history"]))',
+      'ytd-guide-section-renderer:has(a[href="/channel/UC4R8DWoMoI7CAwX8_LjQHig"]):not(:has(a[href="/"], a[href^="/feed/subscriptions"], a[href^="/feed/you"], a[href^="/feed/history"]))',
+      'ytd-guide-section-renderer:has(a[href^="/gaming"]):not(:has(a[href="/"], a[href^="/feed/subscriptions"], a[href^="/feed/you"], a[href^="/feed/history"]))',
+      'ytd-guide-section-renderer:has(a[href^="/feed/trending"]):not(:has(a[href="/"], a[href^="/feed/subscriptions"], a[href^="/feed/you"], a[href^="/feed/history"]))',
+      'ytd-guide-section-renderer:has(a[href^="/feed/explore"]):not(:has(a[href="/"], a[href^="/feed/subscriptions"], a[href^="/feed/you"], a[href^="/feed/history"]))',
       // single entries, wherever YouTube moves them
       'ytd-guide-entry-renderer:has(a[href^="/feed/explore"])',
       'ytd-guide-entry-renderer:has(a[href^="/feed/trending"])',
@@ -494,11 +495,21 @@ var TQ_FEATURES = [
     group: "Navigation",
     default: true,
     css: [
-      'ytd-guide-section-renderer:has(a[href^="https://music.youtube.com"])',
-      'ytd-guide-section-renderer:has(a[href*="youtubekids.com"])',
-      'ytd-guide-section-renderer:has(a[href^="https://tv.youtube.com"])',
-      'ytd-guide-section-renderer:has(a[href="/premium"]):not(:has(a[href="/"]))',
-      'ytd-guide-section-renderer:has(a[href^="/labs"]):not(:has(a[href="/"]))',
+      // The whole "More from YouTube" section. Signed in, YouTube can also put
+      // a product link (e.g. YouTube Music) in the top section next to Home,
+      // so every section rule carries the Home/Subscriptions/You/History guard.
+      'ytd-guide-section-renderer:has(a[href^="https://music.youtube.com"]):not(:has(a[href="/"], a[href^="/feed/subscriptions"], a[href^="/feed/you"], a[href^="/feed/history"]))',
+      'ytd-guide-section-renderer:has(a[href*="youtubekids.com"]):not(:has(a[href="/"], a[href^="/feed/subscriptions"], a[href^="/feed/you"], a[href^="/feed/history"]))',
+      'ytd-guide-section-renderer:has(a[href^="https://tv.youtube.com"]):not(:has(a[href="/"], a[href^="/feed/subscriptions"], a[href^="/feed/you"], a[href^="/feed/history"]))',
+      // single product links, wherever they sit (full and collapsed sidebar)
+      'ytd-guide-entry-renderer:has(a[href^="https://music.youtube.com"])',
+      'ytd-guide-entry-renderer:has(a[href*="youtubekids.com"])',
+      'ytd-guide-entry-renderer:has(a[href^="https://tv.youtube.com"])',
+      'ytd-guide-entry-renderer:has(a[href="/premium"])',
+      'ytd-guide-entry-renderer:has(a[href^="/labs"])',
+      'ytd-mini-guide-entry-renderer:has(a[href^="https://music.youtube.com"])',
+      'ytd-guide-section-renderer:has(a[href="/premium"]):not(:has(a[href="/"], a[href^="/feed/subscriptions"], a[href^="/feed/you"], a[href^="/feed/history"]))',
+      'ytd-guide-section-renderer:has(a[href^="/labs"]):not(:has(a[href="/"], a[href^="/feed/subscriptions"], a[href^="/feed/you"], a[href^="/feed/history"]))',
     ],
   },
   {
